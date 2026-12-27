@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Apple, Play, Download, Send, Smartphone, Volume2, Lock, Building2, Headphones, Globe, QrCode } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { submitVerspeakLead } from "@/lib/leadCenter";
 
 export default function DemoVideos() {
   const [language, setLanguage] = useState("en");
@@ -22,10 +22,11 @@ export default function DemoVideos() {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await base44.functions.invoke('sendContactMessageToTelegram', {
-        subject: 'Demo Request',
-        message: `Name: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone}`,
-        contact: formData.email
+      await submitVerspeakLead({
+        name: formData.name,
+        contact: [formData.email, formData.phone].filter(Boolean).join(' · '),
+        message: formData.phone ? `Заявка на демонстрацию VERSPEAK\nТелефон: ${formData.phone}` : 'Заявка на демонстрацию VERSPEAK',
+        source: 'Запрос демо на странице видео',
       });
       toast.success(language === 'ru' ? 'Заявка отправлена!' : 'Demo request sent!');
       setFormData({ name: "", email: "", phone: "" });

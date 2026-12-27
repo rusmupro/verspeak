@@ -10,6 +10,7 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import ScrambleText from "@/components/ScrambleText";
 import { getTranslation } from "@/components/localization";
+import { quizLeadInput, submitVerspeakLead } from "@/lib/leadCenter";
 
 const languages = [
   "English", "Russian", "Spanish", "French", "German", "Chinese", "Arabic", 
@@ -203,7 +204,7 @@ export default function QuizSection() {
         contactPhone: formData.contactPhone
       };
 
-      await base44.functions.invoke('sendQuizToTelegram', quizData);
+      await submitVerspeakLead(quizLeadInput(quizData));
       setIsSent(true);
     } catch (error) {
       console.error('Error:', error);
@@ -232,8 +233,8 @@ export default function QuizSection() {
         contactPhone: formData.contactPhone
       };
 
-      // Send to Telegram
-      await base44.functions.invoke('sendQuizToTelegram', quizData);
+      // Send the estimate request to the owner's shared lead center.
+      await submitVerspeakLead(quizLeadInput(quizData));
 
       // Generate and download PDF
       const response = await fetch(`/api/functions/generateQuizPdf`, {

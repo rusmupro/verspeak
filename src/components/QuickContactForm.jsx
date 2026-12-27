@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
+import { submitVerspeakLead } from "@/lib/leadCenter";
 import { getTranslation } from "@/components/localization";
+import { toast } from "sonner";
 
 export default function QuickContactForm({ isOpen, onClose }) {
   const [language, setLanguage] = useState("en");
@@ -33,8 +35,15 @@ export default function QuickContactForm({ isOpen, onClose }) {
     setIsSubmitting(true);
 
     try {
-      await Promise.all([
-        base44.integrations.Core.SendEmail({
+      await submitVerspeakLead({
+        name: formData.name,
+        contact: formData.email,
+        message: formData.message,
+        source: 'Быстрая связь с главной',
+      });
+
+      // Keep the familiar e-mail copy as a backup; the lead is already saved.
+      base44.integrations.Core.SendEmail({
           to: "sale@verspeak.com",
           subject: `Быстрое обращение от ${formData.name}`,
           body: `
@@ -44,13 +53,7 @@ export default function QuickContactForm({ isOpen, onClose }) {
             Сообщение:
             ${formData.message}
           `
-        }),
-        base44.functions.invoke('sendContactMessageToTelegram', {
-          subject: `Быстрое обращение от ${formData.name}`,
-          message: formData.message,
-          contact: `${formData.name} (${formData.email})`
-        })
-      ]);
+        }).catch((error) => console.error("Error sending e-mail copy:", error));
 
       setIsSubmitted(true);
       setTimeout(() => {
@@ -60,6 +63,7 @@ export default function QuickContactForm({ isOpen, onClose }) {
       }, 2000);
     } catch (error) {
       console.error("Error sending message:", error);
+      toast.error(language === 'ru' ? 'Ошибка отправки. Попробуйте ещё раз.' : 'Could not send the message. Please try again.');
     } finally {
       setIsSubmitting(false);
     }

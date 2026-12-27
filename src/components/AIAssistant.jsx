@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import ReactMarkdown from "react-markdown";
+import { toast } from "sonner";
+import { submitVerspeakLead } from "@/lib/leadCenter";
 
 export default function AIAssistant({ isOpen, onClose }) {
   const [language, setLanguage] = useState(() => localStorage.getItem('selectedLanguage') || "en");
@@ -117,8 +119,15 @@ export default function AIAssistant({ isOpen, onClose }) {
     setIsSubmitting(true);
 
     try {
-      await Promise.all([
-        base44.integrations.Core.SendEmail({
+      await submitVerspeakLead({
+        name: contactFormData.name,
+        contact: contactFormData.email,
+        message: contactFormData.message,
+        source: 'Быстрая связь из AI-помощника',
+      });
+
+      // Keep the familiar e-mail copy as a backup; the lead is already saved.
+      base44.integrations.Core.SendEmail({
           to: "sale@verspeak.com",
           subject: `Быстрое обращение от ${contactFormData.name}`,
           body: `
@@ -128,13 +137,7 @@ export default function AIAssistant({ isOpen, onClose }) {
             Сообщение:
             ${contactFormData.message}
           `
-        }),
-        base44.functions.invoke('sendContactMessageToTelegram', {
-          name: contactFormData.name,
-          email: contactFormData.email,
-          message: contactFormData.message
-        })
-      ]);
+        }).catch((error) => console.error("Error sending e-mail copy:", error));
 
       setIsSubmitted(true);
       setTimeout(() => {
@@ -144,6 +147,7 @@ export default function AIAssistant({ isOpen, onClose }) {
       }, 2000);
     } catch (error) {
       console.error("Error sending message:", error);
+      toast.error(language === 'ru' ? 'Ошибка отправки. Попробуйте ещё раз.' : 'Could not send the message. Please try again.');
     } finally {
       setIsSubmitting(false);
     }

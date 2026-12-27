@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
+import { submitVerspeakLead } from "@/lib/leadCenter";
 import { toast } from "sonner";
 
 export default function FooterSection() {
@@ -33,10 +34,10 @@ export default function FooterSection() {
     e.preventDefault();
     setIsSending(true);
     try {
-      await base44.functions.invoke('sendContactMessageToTelegram', {
-        subject: formData.subject,
-        message: formData.message,
-        contact: formData.contact
+      await submitVerspeakLead({
+        contact: formData.contact,
+        message: `Тема: ${formData.subject}\n\n${formData.message}`,
+        source: 'Форма в футере',
       });
       toast.success(language === 'ru' ? 'Сообщение отправлено!' : 'Message sent!');
       setFormData({ subject: "", message: "", contact: "" });
